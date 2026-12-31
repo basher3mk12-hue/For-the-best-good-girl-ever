@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>A letter for you</title>
+<style>
+  body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    background: #ffe3ea;
+    font-family: Georgia, serif;
+    overflow-x: hidden;
+  }
+
+  .envelope {
+    position: relative;
+    width: 300px;
+    height: 200px;
+    margin-top: 180px;           /* room for the paper to come out */
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  .back, .front, .flap, .paper, .heart { position: absolute; }
+
+  .back {
+    inset: 0;
+    background: #b83250;
+    border-radius: 8px;
+  }
+
+  .front {
+    inset: 0;
+    z-index: 3;
+    background: #e8607e;
+    border-radius: 8px;
+    clip-path: polygon(0 0, 50% 55%, 100% 0, 100% 100%, 0 100%);
+  }
+
+  .flap {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 115px;
+    z-index: 4;
+    background: #d44a69;
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    transform-origin: top;
+    transition: transform 0.6s ease, z-index 0s 0.3s;
+  }
+
+  .heart {
+    top: 80px;
+    left: 125px;
+    width: 50px;
+    z-index: 5;
+    fill: #fff;
+    transition: opacity 0.3s;
+  }
+
+  .paper {
+    left: 15px;
+    top: 10px;
+    width: 270px;
+    height: 180px;
+    z-index: 2;
+    box-sizing: border-box;
+    padding: 18px;
+    background: #fffdf7;
+    border-radius: 6px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+    color: #5a2030;
+    font-size: 18px;
+    line-height: 1.5;
+    text-align: center;
+    opacity: 0;
+    transition: transform 0.7s ease, height 0.7s ease, opacity 0.2s 0.5s;
+  }
+
+  /* what happens when the envelope is opened */
+  .open .flap  { transform: rotateX(180deg); z-index: 1; }
+  .open .heart { opacity: 0; }
+  .open .paper {
+    opacity: 1;
+    height: 250px;
+    transform: translateY(-180px);
+    transition: transform 0.8s ease 0.6s, height 0.8s ease 0.6s, opacity 0.1s 0.5s;
+  }
+
+  .hint { color: #b83250; margin-top: 24px; }
+
+  /* the full letter */
+  .overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    overflow-y: auto;
+    padding: 24px 16px;
+    box-sizing: border-box;
+    background: rgba(120, 30, 55, 0.45);
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.4s, visibility 0s 0.4s;
+  }
+
+  .letter {
+    margin: auto;                /* centered, and still scrolls if very long */
+    width: 100%;
+    max-width: 520px;
+    box-sizing: border-box;
+    padding: 32px 28px;
+    background: #fffdf7;
+    border-radius: 10px;
+    box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+    color: #5a2030;
+    font-size: 19px;
+    line-height: 1.7;
+    transform: translateY(60px) scale(0.4);
+    transition: transform 0.6s ease;
+  }
+
+  .text { white-space: pre-line; overflow-wrap: break-word; }
+
+  .close {
+    display: block;
+    margin: 24px auto 0;
+    padding: 10px 22px;
+    border: none;
+    border-radius: 20px;
+    background: #e8607e;
+    color: #fff;
+    font: inherit;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  .show .overlay { visibility: visible; opacity: 1; transition: opacity 0.4s; }
+  .show .letter  { transform: none; }
+</style>
+</head>
+<body>
+
+<button class="envelope" id="envelope" aria-label="Open the letter">
+  <span class="back"></span>
+  <span class="paper">To you 💗</span>
+  <span class="front"></span>
+  <span class="flap"></span>
+  <svg class="heart" viewBox="0 0 32 29">
+    <path d="M16 29C7 22 0 16 0 8.5 0 3.5 4 0 8.5 0 11.7 0 14.5 1.8 16 4.5 17.500 1.800 20.3 0 23.500 0 28 0 32 3.500 32 8.500 32 16 25 22 16 29Z"/>
+  </svg>
+</button>
+
+<p class="hint">Click the envelope 💌</p>
+
+<div class="overlay" id="overlay">
+  <div class="letter" role="dialog" aria-label="Your letter">
+    <div class="text" id="text" dir="auto"></div>
+    <button class="close" id="close">Close 💗</button>
+  </div>
+</div>
+
+<script>
+  // ✏️ WRITE YOUR WORDS HERE (between the two ` marks). Any length works.
+  const message = `Hello Mariam (الجلنف),
+
+I just wanted to say you are genuinely the best thing that ever happened to me you are the best thing that i could end this year with and actually start a year with someone i actually care about so fucking much
+I hope to make 2027 a year you are happy in and i hope i can explore everything you ever wanted and please know the ur heart is the most beautiful thing this world has offered
+happy new year cutie pie ❤️`;
+
+  const envelope = document.getElementById("envelope");
+  const overlay = document.getElementById("overlay");
+  document.getElementById("text").textContent = message;
+  let timer;
+
+  envelope.addEventListener("click", () => {
+    envelope.classList.add("open");                 // paper peeks out
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      overlay.scrollTop = 0;
+      document.body.classList.add("show");          // then the full letter
+    }, 1500);
+  });
+
+  function closeLetter() {
+    clearTimeout(timer);
+    document.body.classList.remove("show");
+    envelope.classList.remove("open");
+  }
+
+  document.getElementById("close").addEventListener("click", closeLetter);
+  overlay.addEventListener("click", e => { if (e.target === overlay) closeLetter(); });
+</script>
+
+</body>
+</html>
